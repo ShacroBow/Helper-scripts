@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+
+
+comp(){
+c++ -Wall -Werror -Wextra -std=c++98 -o "$BIN" "$FILE"
+}
+FILE="${1%.cpp}.cpp"
+BIN=${FILE%.*}
+SET=0
+
+while getopts "t:ch:" tmp; do
+	SET=2
+	case "$tmp" in
+		t|c)
+			FILE="${OPTARG:-main}"
+			cat > "$FILE.cpp" << EOF
+#include <iostream>
+#include <cstdio>
+#include <string>
+#include <vector>
+
+//#include "$(FILEo="${FILE,,}"; echo "${FILEo^}.hpp")"
+
+int main ()
+{
+	return 0;
+}
+EOF
+		SET=1
+		;;
+		h)
+			tmp="${OPTARG,,}"
+			cat > "${tmp^}.hpp" << EOF
+#ifndef ${tmp^^}_HPP
+#define ${tmp^^}_HPP
+#include <iostream>
+
+
+class ${tmp^}{
+        private:
+                int _val;
+        public:
+        ${tmp^}(): _val(0){ return ;}
+        ${tmp^}(const ${tmp^} &other): _val(other.getval()){ return ;}
+        ${tmp^}(int val): _val(val){ return ; }
+        ~${tmp^}(){return ;}
+
+        ${tmp^} &operator=(const ${tmp^} &other){
+                if (this != &other){
+                        this->_val = other._val;
+                }
+                return *this;
+        }
+
+        int getval() const { return this->_val;}
+
+};
+
+#endif
+EOF
+			if [[ "${tmp,,}" == "${FILE,,}" ]];then
+				echo doing header and cpp
+				awk -F / '(NR != 6){print $0} (NR == 6){printf "%s\n", $3}' "${FILE}.cpp" | sponge "${FILE}.cpp"
+			fi
+			#this uncomments the include in cpp, dont change it before hand
+			SET=1
+		;;
+		*)
+			echo you messed it up.
+			exit 1;
+	esac
+done
+
+echo state: $SET
+if ((SET == 1)); then
+	exit 0
+fi
+
+
+if [[ -f "$FILE" && ! -f "$BIN" ]]; then
+	comp || echo failed
+	echo "$FILE :-->: $BIN"
+	echo .cpp exists compiling
+	elif [[  -f "${BIN}"  ]]; then
+		echo binary already made overwriting...
+		echo "$FILE :-->: $BIN"
+		comp || echo failed
+		"./${BIN}"
+	else
+	printf "%s\n" "-t EXAMPLE to create EXAMPLE.cpp" \
+	"-c to create a main as if you did mkpp -t main" \
+	"-h to create a Header, if a matching .cpp exist" \
+	"   it uncomments the include that would include it." \
+	""\
+	"need EXAMPLE.cpp that already exists to compile" \
+	"Example usage:"\
+	"	mkpp -t foo			#this will create foo.cpp"\
+	"	mkpp -t foo.cpp			#this will same foo.cpp"\
+	"	mkpp -h foo			#this will create Foo.hpp"\
+	"	mkpp -t foo -h FoO		#this will create foo.cpp and Foo.hpp"\
+	"	mkpp bonzo.cpp			#compile, execute if it exists" \
+	"	mkpp bonzo			#same as above execute and overwrite"
+fi
+
+
