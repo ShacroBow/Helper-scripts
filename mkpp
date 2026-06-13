@@ -5,7 +5,7 @@ comp(){
 c++ -Wall -Werror -Wextra -std=c++98 -o "$BIN" "$FILE"
 }
 FILE="${1%.cpp}.cpp"
-BIN=${FILE%.*}
+BIN=${FILE%.cpp}
 SET=0
 
 while getopts "t:ch:" tmp; do
@@ -85,7 +85,8 @@ if [[ -f "$FILE" && ! -f "$BIN" ]]; then
 		echo binary already made overwriting...
 		echo "$FILE :-->: $BIN"
 		comp || echo failed
-		"./${BIN}"
+		shift 1;
+		./"${BIN}" "$@"
 	else
 	printf "%s\n" "-t EXAMPLE to create EXAMPLE.cpp" \
 	"-c to create a main as if you did mkpp -t main" \

@@ -60,3 +60,19 @@ mksh deploy-stuff     # writes "deploy-stuff", chmod +x
 ```
 
 Won't touch a file that already exists. Takes exactly one argument — no flags, no extras.
+
+## mkschizo
+
+helper script i made to follow along the nasm x86_64 assembly SCHIZONE series.
+
+DIY scientific computing in assembly (math, graphics, algorithms) — companion code for [xmdi's YouTube series](https://www.youtube.com/watch?v=7NFOS9F1Afo&list=PLeWT7L7gKql6yFMcATHU9PUoG-virSx4O&index=1).
+
+```bash
+#mkschizo
+echo	"-e compile \$1 to elf64" \
+		"-3 compile \$1 to 32bit" \
+		"-b compile \$1 to bin" \
+		"-c copy "\$1".asm to similar with symbols" \
+		"-p prints out safe to rm files. so do \"rm \$(mkschizo -p)\""
+```
+its a bit random and specialized. So just read those options they explain vaguely.

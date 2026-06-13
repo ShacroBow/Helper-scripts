@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+tmp="";
+SCHIZONE="$HOME/Documents/SCHIZONE/SCHIZONE"
+
+while getopts "eb3cp" tmp; do
+	case "$tmp" in
+		e)
+			shift $((OPTIND-1)) # this option is for 64 bit
+			file="${1%*.asm}"
+			nasm -f elf64 -I $SCHIZONE -I $SCHIZONE/lib/sys/"$(uname)" -o "$file".o "${file}".asm
+			ld "$file".o -o "$file"
+			chmod +x "$file"
+			shift $((OPTIND-1));
+			./"$file" "${@}"
+			exit $?
+			;;
+		3)
+			shift $((OPTIND-1)) # this option is for 32 bit
+			file="${1%*.asm}"
+			nasm -f elf -I $SCHIZONE -I $SCHIZONE/lib/sys/"$(uname)" -o "$file".o "${file}".asm
+			ld -m elf_i386 "$file".o -o "$file"
+			chmod +x "$file"
+			shift $((OPTIND-1));
+			./"$file" "${@}"
+			exit $?
+			;;
+		b)
+			shift $((OPTIND-1)) # this option is for flat binaries
+			file="${1%*.asm}"
+			nasm -f bin -I $SCHIZONE -I $SCHIZONE/lib/sys/"$(uname)" -o "$file" "${file}".asm
+			chmod +x "$file"
+			shift $((OPTIND-1));
+			./"$file" "${@}"
+			exit $?
+			;;
+		c)
+			shift $((OPTIND-1)) # this option is just quick debug symbols adder.
+			file="${1%*.asm}".asm
+			awk '(NR > 44){printf "%s\n", $0} (NR == 44){printf "section .text\nglobal _start\nglobal _end\nglobal exit\n\n"}' "$file" > "copy.$file"
+			#sed 1,44d "$file" > copy."$file"
+			#sed -i '1s/^/section .text\nglobal _start\nglobal _end\nglobal exit\n\n/' copy."$file"
+			sed -i 's/START/_start/g; s/END/_end/g' "copy.$file"
+			exit $?
+			;;
+		p)
+			shift $((OPTIND-1)) # this option prints not friendly stuff
+			ding=$(ls | grep -vE "\.png$|\.c$|^run|\.sh$|\.asm$")
+			ding="$ding $(ls | grep -E "^copy.*\.asm")" # append files starting with "copy." and ending with ".asm"
+			printf "%s\n" $ding
+			exit 0
+			;;
+	esac
+done
+
+printf "%s\n" \
+		"Example:" \
+		"mkschizo -e 64binary.asm # with or without the .asm" "" \
+		"options:" "-e compile \$1 to elf64" \
+		"-3 compile \$1 to 32bit" \
+		"-b compile \$1 to bin" \
+		"-c copy "\$1".asm to similar with symbols" \
+		"-p prints out safe to rm files. so do \"rm \$(mkschizo -p)\""
+
+#nasm -f bin -I $SCHIZONE -I $SCHIZONE/lib/sys/"$(uname)" -o "$1" "${1}".asm
+#chmod +x "$1"
